@@ -8,7 +8,8 @@ const HomePage = () => {
   const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [results, setResults] = useState({ gallery: [], bookings: [] });
+  const [results, setResults] = useState({ gallery: [], bookings: [], destinations: [] });
+  const [topDestinations, setTopDestinations] = useState([]);
 
   useEffect(() => {
     document.title = "TravelGO | Bike Tours & Mountain Trips";
@@ -33,7 +34,19 @@ const HomePage = () => {
       document.head.appendChild(keywordsMeta);
     }
     keywordsMeta.setAttribute("content", keywords);
-  }, []);
+    const fetchTopDestinations = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/api/destinations?limit=12`);
+        if (!res.ok) throw new Error("Failed to load destinations");
+        const data = await res.json();
+        setTopDestinations(data);
+      } catch (err) {
+        console.error("Destination fetch error:", err.message);
+      }
+    };
+
+    fetchTopDestinations();
+  }, [API_BASE]);
 
   const handleSearch = async (e) => {
     e.preventDefault();
@@ -42,7 +55,7 @@ const HomePage = () => {
     setSearched(true);
 
     if (!keyword) {
-      setResults({ gallery: [], bookings: [] });
+      setResults({ gallery: [], bookings: [], destinations: [] });
       return;
     }
 
@@ -53,7 +66,11 @@ const HomePage = () => {
       );
       if (!res.ok) throw new Error("Search request failed");
       const data = await res.json();
-      setResults({ gallery: data.gallery || [], bookings: data.bookings || [] });
+      setResults({
+        gallery: data.gallery || [],
+        bookings: data.bookings || [],
+        destinations: data.destinations || [],
+      });
     } catch (err) {
       setError(err.message || "Search error");
     } finally {
@@ -148,7 +165,7 @@ const HomePage = () => {
           {searched && !loading && (
             <div className="mt-4 text-center text-white">
               {error && <p className="text-red-300">{error}</p>}
-              {!error && results.gallery.length === 0 && results.bookings.length === 0 && query.trim() && (
+              {!error && results.gallery.length === 0 && results.bookings.length === 0 && results.destinations.length === 0 && query.trim() && (
                 <p className="text-white/80">No results found for “{query.trim()}”.</p>
               )}
             </div>
@@ -156,7 +173,7 @@ const HomePage = () => {
         </div>
       </section>
 
-      {searched && !loading && (results.gallery.length > 0 || results.bookings.length > 0) && (
+      {searched && !loading && (results.gallery.length > 0 || results.bookings.length > 0 || results.destinations.length > 0) && (
         <section className="py-10 px-4 sm:px-6 md:px-16 bg-black/40 section-enter">
           <div className="max-w-7xl mx-auto">
             <h2 className="text-2xl font-bold text-white mb-6 text-center">Search Results</h2>
@@ -196,6 +213,30 @@ const HomePage = () => {
                       <div className="p-5">
                         <p className="text-white font-semibold">{b.destination}</p>
                         <p className="text-white/80 text-sm mt-1">Rider: {b.fullName}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {results.destinations.length > 0 && (
+              <div className="mt-8">
+                <h3 className="text-lg font-semibold text-orange-300 mb-3">Top Destinations</h3>
+                <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-6">
+                  {results.destinations.map((dest) => (
+                    <div
+                      key={dest._id}
+                      className="rounded-2xl overflow-hidden bg-white/10 border border-white/10 lift-hover"
+                    >
+                      <img
+                        src={dest.image}
+                        alt={dest.name}
+                        className="h-44 w-full object-cover"
+                      />
+                      <div className="p-4">
+                        <p className="text-white font-semibold">{dest.name}</p>
+                        <p className="text-white/75 text-sm mt-1">{dest.region}</p>
                       </div>
                     </div>
                   ))}
@@ -301,51 +342,20 @@ const HomePage = () => {
           </span>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-8">
-          <div className="rounded-2xl overflow-hidden shadow-lg bg-white lift-hover">
-            <img
-              src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=800&q=80"
-              alt="Mountains"
-              className="h-56 w-full object-cover"
-            />
-            <div className="p-5">
-              <h3 className="text-xl font-bold text-gray-800">Leh Ladakh</h3>
-              <p className="text-gray-600 mt-2">
-                A dream ride destination for every biker with stunning mountain
-                passes and unforgettable landscapes.
-              </p>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
+          {topDestinations.map((destination) => (
+            <div key={destination._id} className="rounded-2xl overflow-hidden shadow-lg bg-white lift-hover">
+              <img
+                src={destination.image}
+                alt={destination.name}
+                className="h-56 w-full object-cover"
+              />
+              <div className="p-5">
+                <h3 className="text-xl font-bold text-gray-800">{destination.name}</h3>
+                <p className="text-gray-600 mt-2">{destination.description}</p>
+              </div>
             </div>
-          </div>
-
-          <div className="rounded-2xl overflow-hidden shadow-lg bg-white lift-hover">
-            <img
-              src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80"
-              alt="Road Trip"
-              className="h-56 w-full object-cover"
-            />
-            <div className="p-5">
-              <h3 className="text-xl font-bold text-gray-800">Spiti Valley</h3>
-              <p className="text-gray-600 mt-2">
-                Perfect for riders who want adventure, rough roads, and amazing
-                Himalayan views.
-              </p>
-            </div>
-          </div>
-
-          <div className="rounded-2xl overflow-hidden shadow-lg bg-white lift-hover">
-            <img
-              src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80"
-              alt="Coastal Ride"
-              className="h-56 w-full object-cover"
-            />
-            <div className="p-5">
-              <h3 className="text-xl font-bold text-gray-800">Goa Coastal Ride</h3>
-              <p className="text-gray-600 mt-2">
-                Enjoy smooth roads, ocean breeze, and the perfect mix of
-                relaxation and adventure.
-              </p>
-            </div>
-          </div>
+          ))}
         </div>
       </section>
 

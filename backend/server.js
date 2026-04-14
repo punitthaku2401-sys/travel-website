@@ -8,6 +8,7 @@ const connectDB = require('./config/db');
 const galleryRoutes = require('./routes/galleryRoutes');
 const bookingRoutes = require('./routes/bookingRoutes');
 const searchRoutes = require('./routes/searchRoutes');
+const destinationRoutes = require('./routes/destinationRoutes');
 
 dotenv.config({ path: path.resolve(__dirname, '.env') });
 
@@ -28,6 +29,7 @@ app.use(express.json());
 app.use('/api/gallery', galleryRoutes);
 app.use('/api/bookings', bookingRoutes);
 app.use('/api/search', searchRoutes);
+app.use('/api/destinations', destinationRoutes);
 app.use('/uploads', express.static('uploads'));
 
 const BASE_PORT = Number(process.env.PORT) || 5000;

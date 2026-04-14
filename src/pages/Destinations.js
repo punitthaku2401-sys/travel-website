@@ -1,42 +1,27 @@
+import { useEffect, useState } from "react";
+
 function Destinations() {
-  const places = [
-    {
-      name: "Manali",
-      image:
-        "https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?q=80&w=1200&auto=format&fit=crop",
-      desc: "Snowy mountains, cool weather, and beautiful valleys for adventure lovers.",
-    },
-    {
-      name: "Goa",
-      image:
-        "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?q=80&w=1200&auto=format&fit=crop",
-      desc: "Enjoy beaches, nightlife, water sports, and relaxing sunsets.",
-    },
-    {
-      name: "Jaipur",
-      image:
-        "https://images.unsplash.com/photo-1599661046289-e31897846e41?q=80&w=1200&auto=format&fit=crop",
-      desc: "Explore royal palaces, forts, culture, and traditional food.",
-    },
-    {
-      name: "Kashmir",
-      image:
-        "https://assets.cntraveller.in/photos/60ba1148a1a415b43b10b8a0/master/pass/Getaways-Lead.jpg",
-      desc: "Heaven on earth with lakes, gardens, mountains, and scenic beauty.",
-    },
-    {
-      name: "Ladakh",
-      image:
-        "https://www.tourmyindia.com/socialimg/hunder-sand-dunes-ladakh.jpg",
-      desc: "Perfect destination for bikers, high passes, and thrilling road trips.",
-    },
-    {
-      name: "Kerala",
-      image:
-        "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?q=80&w=1200&auto=format&fit=crop",
-      desc: "Backwaters, greenery, houseboats, and peaceful travel experience.",
-    },
-  ];
+  const API_BASE = process.env.REACT_APP_API_URL || "http://localhost:5000";
+  const [places, setPlaces] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const loadDestinations = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/api/destinations?limit=15`);
+        if (!res.ok) throw new Error("Failed to load destinations");
+        const data = await res.json();
+        setPlaces(data);
+      } catch (err) {
+        setError(err.message || "Error loading destinations");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadDestinations();
+  }, [API_BASE]);
 
   return (
     <div
@@ -54,10 +39,13 @@ function Destinations() {
           Discover the most beautiful places for your next journey
         </p>
 
+        {loading && <p className="text-center text-white">Loading destinations...</p>}
+        {error && <p className="text-center text-red-300">{error}</p>}
+        {!loading && !error && (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
-          {places.map((place, index) => (
+          {places.map((place) => (
             <div
-              key={index}
+              key={place._id}
               className="bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl hover:-translate-y-2 transition duration-300 lift-hover"
             >
               <img
@@ -70,15 +58,16 @@ function Destinations() {
                 <h2 className="text-2xl font-bold text-gray-800 mb-3">
                   {place.name}
                 </h2>
-                <p className="text-gray-600 mb-5">{place.desc}</p>
+                <p className="text-gray-600 mb-5">{place.description}</p>
 
                 <button className="bg-blue-500 hover:bg-blue-600 text-white px-5 py-2 rounded-lg">
-                  Explore More
+                  {place.region}
                 </button>
               </div>
             </div>
           ))}
         </div>
+        )}
       </div>
       </div>
     </div>
