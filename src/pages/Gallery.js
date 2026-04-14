@@ -31,6 +31,16 @@ function Gallery() {
   };
 
   useEffect(() => {
+    const keywords =
+      "travel gallery, bike tour photos, adventure images, Leh Ladakh gallery, Spiti ride photos, travel website gallery";
+    let keywordsMeta = document.querySelector('meta[name="keywords"]');
+    if (!keywordsMeta) {
+      keywordsMeta = document.createElement("meta");
+      keywordsMeta.setAttribute("name", "keywords");
+      document.head.appendChild(keywordsMeta);
+    }
+    keywordsMeta.setAttribute("content", keywords);
+
     const bootstrapGallery = async () => {
       try {
         let data = await loadGallery();
@@ -87,10 +97,10 @@ function Gallery() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white py-24 px-6 page-enter">
+    <div className="min-h-screen bg-gray-950 text-white py-20 sm:py-24 px-4 sm:px-6 page-enter">
       <div className="max-w-7xl mx-auto section-enter">
-        <h1 className="text-4xl md:text-5xl font-bold text-center mb-4">Travel Gallery</h1>
-        <p className="text-center text-gray-300 mb-12">
+        <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-center mb-4">Travel Gallery</h1>
+        <p className="text-center text-gray-300 mb-10 sm:mb-12 text-sm sm:text-base">
           Live photos from backend MongoDB gallery collection
         </p>
         <div className="flex flex-wrap justify-center gap-3 mb-12">
@@ -110,7 +120,7 @@ function Gallery() {
 
         <form
           onSubmit={handleUpload}
-          className="bg-gray-900 border border-gray-800 rounded-2xl p-6 mb-10 grid md:grid-cols-[2fr_2fr_1fr] gap-4 items-end"
+          className="bg-gray-900 border border-gray-800 rounded-2xl p-4 sm:p-6 mb-10 grid md:grid-cols-[2fr_2fr_1fr] gap-4 items-end"
         >
           <div>
             <label className="block text-sm text-gray-300 mb-2">Photo Title</label>
@@ -136,7 +146,7 @@ function Gallery() {
           <button
             type="submit"
             disabled={uploading}
-            className="bg-orange-500 hover:bg-orange-600 disabled:opacity-60 disabled:cursor-not-allowed text-white px-6 py-3 rounded-lg font-semibold"
+            className="bg-orange-500 hover:bg-orange-600 disabled:opacity-60 disabled:cursor-not-allowed text-white px-6 py-3 rounded-lg font-semibold w-full md:w-auto"
           >
             {uploading ? "Uploading..." : "Upload"}
           </button>

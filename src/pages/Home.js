@@ -23,6 +23,16 @@ const HomePage = () => {
       document.head.appendChild(meta);
     }
     meta.setAttribute("content", description);
+
+    const keywords =
+      "travel website, bike tours, mountain trips, Leh Ladakh tour, Spiti Valley bike ride, adventure travel India";
+    let keywordsMeta = document.querySelector('meta[name="keywords"]');
+    if (!keywordsMeta) {
+      keywordsMeta = document.createElement("meta");
+      keywordsMeta.setAttribute("name", "keywords");
+      document.head.appendChild(keywordsMeta);
+    }
+    keywordsMeta.setAttribute("content", keywords);
   }, []);
 
   const handleSearch = async (e) => {
@@ -53,7 +63,7 @@ const HomePage = () => {
 
   return (
     <div
-      className="w-full min-h-screen bg-cover bg-center bg-fixed page-enter"
+      className="w-full min-h-screen bg-cover bg-center md:bg-fixed page-enter"
       style={{
         backgroundImage: "url('https://wallpaperaccess.com/full/526697.jpg')",
       }}
@@ -66,11 +76,11 @@ const HomePage = () => {
         }}
       >
         <div className="absolute inset-0 bg-black/55"></div>
-        <div className="relative z-10 flex flex-col items-center justify-center h-full text-center px-6">
-          <h1 className="text-white text-4xl md:text-6xl font-extrabold leading-tight drop-shadow-lg">
+        <div className="relative z-10 flex flex-col items-center justify-center h-full text-center px-4 sm:px-6">
+          <h1 className="text-white text-3xl sm:text-4xl md:text-6xl font-extrabold leading-tight drop-shadow-lg">
             Ride Beyond Limits
           </h1>
-          <p className="text-gray-200 mt-4 max-w-2xl text-base md:text-xl">
+          <p className="text-gray-200 mt-4 max-w-2xl text-sm sm:text-base md:text-xl">
             Explore mountains, highways, and hidden destinations with your dream
             bike journey. Start your unforgettable adventure today.
           </p>
@@ -97,20 +107,20 @@ const HomePage = () => {
               Himalayan Road Trips
             </span>
           </div>
-          <p className="text-yellow-400 mt-4 max-w-3xl text-base md:text-xl">
+          <p className="text-yellow-400 mt-4 max-w-3xl text-sm sm:text-base md:text-xl">
             Happiness is a long ride with no Destinations
           </p>
 
-          <div className="mt-8 flex flex-col sm:flex-row gap-4">
+          <div className="mt-8 flex w-full max-w-md sm:max-w-none flex-col sm:flex-row gap-3 sm:gap-4">
             <Link
               to="/destinations"
-              className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-full text-lg font-semibold shadow-lg transition duration-300"
+              className="w-full sm:w-auto bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-full text-base sm:text-lg font-semibold shadow-lg transition duration-300"
             >
               Explore Trips
             </Link>
             <Link
               to="/gallery"
-              className="border border-white text-white hover:bg-white hover:text-black px-6 py-3 rounded-full text-lg font-semibold transition duration-300"
+              className="w-full sm:w-auto border border-white text-white hover:bg-white hover:text-black px-6 py-3 rounded-full text-base sm:text-lg font-semibold transition duration-300"
             >
               View Gallery
             </Link>
@@ -118,17 +128,17 @@ const HomePage = () => {
 
           <form
             onSubmit={handleSearch}
-            className="mt-6 w-full max-w-2xl mx-auto bg-black/35 backdrop-blur-md rounded-full overflow-hidden flex"
+            className="mt-6 w-full max-w-2xl mx-auto bg-black/35 backdrop-blur-md rounded-2xl sm:rounded-full overflow-hidden flex flex-col sm:flex-row"
           >
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search destinations, gallery titles..."
-              className="flex-1 px-5 py-3 bg-transparent outline-none text-white placeholder:text-white/70"
+              className="flex-1 px-5 py-3 bg-transparent outline-none text-white placeholder:text-white/70 text-sm sm:text-base"
             />
             <button
               type="submit"
-              className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 font-semibold transition duration-300"
+              className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 font-semibold transition duration-300 w-full sm:w-auto"
               disabled={loading}
             >
               {loading ? "Searching..." : "Search"}
@@ -147,7 +157,7 @@ const HomePage = () => {
       </section>
 
       {searched && !loading && (results.gallery.length > 0 || results.bookings.length > 0) && (
-        <section className="py-10 px-6 md:px-16 bg-black/40 section-enter">
+        <section className="py-10 px-4 sm:px-6 md:px-16 bg-black/40 section-enter">
           <div className="max-w-7xl mx-auto">
             <h2 className="text-2xl font-bold text-white mb-6 text-center">Search Results</h2>
 
@@ -197,7 +207,7 @@ const HomePage = () => {
       )}
 
       <section
-        className="py-16 px-6 md:px-16 section-enter bg-cover bg-center bg-no-repeat bg-fixed"
+        className="py-16 px-4 sm:px-6 md:px-16 section-enter bg-cover bg-center bg-no-repeat md:bg-fixed"
         style={{
           backgroundImage:
             "linear-gradient(rgba(255,255,255,0.38), rgba(255,255,255,0.38)), url('https://thedreamridersgroup.com/pages/og/2025-07-23-6880997e885b6.webp')",
@@ -261,7 +271,7 @@ const HomePage = () => {
       </section>
 
       <section
-        className="py-16 px-6 md:px-16 section-enter bg-cover bg-center bg-no-repeat bg-fixed"
+        className="py-16 px-4 sm:px-6 md:px-16 section-enter bg-cover bg-center bg-no-repeat md:bg-fixed"
         style={{
           backgroundImage:
             "linear-gradient(rgba(243,244,246,0.38), rgba(243,244,246,0.38)), url('https://thedreamridersgroup.com/pages/og/2025-07-23-6880997e885b6.webp')",
@@ -339,7 +349,7 @@ const HomePage = () => {
         </div>
       </section>
 
-      <section className="py-16 px-6 md:px-16 bg-white/95 section-enter">
+      <section className="py-16 px-4 sm:px-6 md:px-16 bg-white/95 section-enter">
         <div className="max-w-6xl mx-auto">
           <h2 className="text-3xl md:text-4xl font-bold text-center text-gray-800 mb-4">
             Travel Smart, Ride Better
