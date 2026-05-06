@@ -1,0 +1,15 @@
+{
+  "files": {
+    "main.css": "/travel-website/static/css/main.58037156.css",
+    "main.js": "/travel-website/static/js/main.f31d6e3a.js",
+    "static/js/453.21828993.chunk.js": "/travel-website/static/js/453.21828993.chunk.js",
+    "index.html": "/travel-website/index.html",
+    "main.58037156.css.map": "/travel-website/static/css/main.58037156.css.map",
+    "main.f31d6e3a.js.map": "/travel-website/static/js/main.f31d6e3a.js.map",
+    "453.21828993.chunk.js.map": "/travel-website/static/js/453.21828993.chunk.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.58037156.css",
+    "static/js/main.f31d6e3a.js"
+  ]
+}
