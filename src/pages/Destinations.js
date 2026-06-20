@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Seo from "../components/Seo";
 
 function Destinations() {
   const API_BASE = process.env.REACT_APP_API_URL || "http://localhost:5000";
@@ -30,6 +31,11 @@ function Destinations() {
         backgroundImage: "url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?q=80&w=1200&auto=format&fit=crop')"
       }}
     >
+      <Seo
+        title="Top Destinations | TravelGO Bike Tours"
+        description="Discover top Indian travel destinations for bike tours, mountain trips, and adventure rides. Browse destinations, routes, and trip ideas."
+        keywords="top destinations, travel destinations India, bike tour destinations, adventure trip places"
+      />
       <div className="min-h-screen bg-black bg-opacity-40">
         <div className="max-w-7xl mx-auto section-enter">
         <h1 className="text-4xl font-bold text-center text-white mb-4">

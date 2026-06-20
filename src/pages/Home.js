@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import Seo from "../components/Seo";
 
 const HomePage = () => {
   const API_BASE = process.env.REACT_APP_API_URL || "http://localhost:5000";
@@ -12,28 +13,6 @@ const HomePage = () => {
   const [topDestinations, setTopDestinations] = useState([]);
 
   useEffect(() => {
-    document.title = "TravelGO | Bike Tours & Mountain Trips";
-
-    const description =
-      "TravelGO provides professional bike tours and mountain travel experiences across top destinations like Leh Ladakh, Spiti Valley, Manali, and more. View gallery and book your next ride with confidence.";
-
-    let meta = document.querySelector('meta[name="description"]');
-    if (!meta) {
-      meta = document.createElement("meta");
-      meta.setAttribute("name", "description");
-      document.head.appendChild(meta);
-    }
-    meta.setAttribute("content", description);
-
-    const keywords =
-      "travel website, bike tours, mountain trips, Leh Ladakh tour, Spiti Valley bike ride, adventure travel India";
-    let keywordsMeta = document.querySelector('meta[name="keywords"]');
-    if (!keywordsMeta) {
-      keywordsMeta = document.createElement("meta");
-      keywordsMeta.setAttribute("name", "keywords");
-      document.head.appendChild(keywordsMeta);
-    }
-    keywordsMeta.setAttribute("content", keywords);
     const fetchTopDestinations = async () => {
       try {
         const res = await fetch(`${API_BASE}/api/destinations?limit=12`);
@@ -85,6 +64,12 @@ const HomePage = () => {
         backgroundImage: "url('https://wallpaperaccess.com/full/526697.jpg')",
       }}
     >
+      <Seo
+        title="TravelGO | Bike Tours & Mountain Trips"
+        description="TravelGO offers premium bike tours and mountain adventure trips across India. Book your next ride and explore Leh Ladakh, Spiti Valley, Manali, and more."
+        keywords="travel website, bike tours, mountain trips, Leh Ladakh tour, Spiti Valley ride, adventure travel India"
+        image="https://wallpaperaccess.com/full/526697.jpg"
+      />
       <section
         className="relative h-screen bg-cover bg-center"
         style={{

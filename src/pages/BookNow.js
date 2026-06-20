@@ -1,28 +1,84 @@
-import { useState } from "react";
+import { useContext, useEffect, useMemo, useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { AuthContext } from '../context/AuthContext';
+import Seo from '../components/Seo';
+import { calculateTripAmount, formatCurrency, getAdvancePaymentAmount } from '../utils/tripPricing';
 
-const API_BASE = process.env.REACT_APP_API_URL || "http://localhost:5000";
-const RAZORPAY_KEY_ID = process.env.REACT_APP_RAZORPAY_KEY_ID || "";
+const API_BASE = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+
+const normalizePhone = (phone = '') => {
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length === 10) return digits;
+  if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
+  return digits.slice(-10);
+};
 
 const BookNowPage = () => {
+  const { token, isAuthenticated, user } = useContext(AuthContext);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [razorpayKeyId, setRazorpayKeyId] = useState(process.env.REACT_APP_RAZORPAY_KEY_ID || '');
+  const [paymentReady, setPaymentReady] = useState(false);
   const [formData, setFormData] = useState({
-    fullName: "",
-    email: "",
-    phone: "",
-    destination: "Leh Ladakh",
-    startDate: "",
-    endDate: "",
-    bikeType: "Royal Enfield Classic 350",
+    fullName: '',
+    email: '',
+    phone: '',
+    destination: 'Leh Ladakh',
+    startDate: '',
+    endDate: '',
+    bikeType: 'Royal Enfield Classic 350',
     travelers: 1,
-    specialRequest: "",
-    paymentMethod: "upi",
-    upiId: "",
-    cardNumber: "",
-    cardName: "",
-    cardExpiry: "",
-    cardCvv: "",
+    specialRequest: '',
+    paymentMethod: 'upi',
   });
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState('');
+  const [messageType, setMessageType] = useState('info');
   const [loading, setLoading] = useState(false);
+
+  const tripAmount = useMemo(
+    () => calculateTripAmount(formData.destination, formData.travelers),
+    [formData.destination, formData.travelers]
+  );
+  const advanceAmount = getAdvancePaymentAmount();
+  const balanceAmount = Math.max(tripAmount - advanceAmount, 0);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      navigate('/login', { state: { from: location.pathname } });
+    }
+  }, [isAuthenticated, navigate, location.pathname]);
+
+  useEffect(() => {
+    if (user) {
+      setFormData((prev) => ({
+        ...prev,
+        fullName: prev.fullName || user.fullName || '',
+        email: prev.email || user.email || '',
+      }));
+    }
+  }, [user]);
+
+  useEffect(() => {
+    const loadPaymentConfig = async () => {
+      if (!token) return;
+      try {
+        const response = await fetch(`${API_BASE}/api/bookings/payment-config`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const data = await response.json();
+        if (response.ok && data.configured && data.keyId) {
+          setRazorpayKeyId(data.keyId);
+          setPaymentReady(true);
+        } else {
+          setPaymentReady(false);
+        }
+      } catch (error) {
+        setPaymentReady(false);
+      }
+    };
+
+    loadPaymentConfig();
+  }, [token]);
 
   const loadRazorpayScript = () =>
     new Promise((resolve) => {
@@ -31,125 +87,161 @@ const BookNowPage = () => {
         return;
       }
 
-      const script = document.createElement("script");
-      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
       script.onload = () => resolve(true);
       script.onerror = () => resolve(false);
       document.body.appendChild(script);
     });
+
+  const showMessage = (text, type = 'info') => {
+    setMessage(text);
+    setMessageType(type);
+  };
 
   const handleChange = (event) => {
     const { name, value } = event.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
+  const buildBookingPayload = () => ({
+    fullName: formData.fullName.trim(),
+    email: formData.email.trim(),
+    phone: formData.phone.trim(),
+    destination: formData.destination,
+    startDate: formData.startDate,
+    endDate: formData.endDate,
+    bikeType: formData.bikeType,
+    travelers: Number(formData.travelers),
+    specialRequest: formData.specialRequest.trim(),
+    paymentMethod: formData.paymentMethod,
+    amount: tripAmount,
+    currency: 'INR',
+  });
+
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setMessage("");
+    setMessage('');
 
-    if (formData.paymentMethod === "upi" && !formData.upiId.trim()) {
-      setMessage("UPI ID required hai.");
+    if (!formData.fullName || !formData.email || !formData.phone || !formData.startDate || !formData.endDate) {
+      showMessage('Please fill in all required fields.', 'error');
       return;
     }
 
-    if (
-      formData.paymentMethod === "card" &&
-      (!formData.cardNumber || !formData.cardName || !formData.cardExpiry || !formData.cardCvv)
-    ) {
-      setMessage("Card payment details complete karo.");
+    if (new Date(formData.endDate) < new Date(formData.startDate)) {
+      showMessage('End date cannot be before start date.', 'error');
       return;
     }
 
-    const payload = {
-      fullName: formData.fullName,
-      email: formData.email,
-      phone: formData.phone,
-      destination: formData.destination,
-      startDate: formData.startDate,
-      endDate: formData.endDate,
-      bikeType: formData.bikeType,
-      travelers: Number(formData.travelers),
-      specialRequest: formData.specialRequest,
-      paymentMethod: formData.paymentMethod,
+    if (!isAuthenticated || !token) {
+      showMessage('Please login before booking.', 'error');
+      return;
+    }
+
+    const headers = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
     };
 
     try {
       setLoading(true);
-      if (formData.paymentMethod === "cod") {
-        const codResponse = await fetch(`${API_BASE}/api/bookings`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
+
+      if (formData.paymentMethod === 'cod') {
+        const response = await fetch(`${API_BASE}/api/bookings`, {
+          method: 'POST',
+          headers,
           body: JSON.stringify({
-            ...payload,
-            paymentStatus: "pending",
-            transactionId: "",
+            ...buildBookingPayload(),
+            paymentStatus: 'pending',
+            transactionId: '',
           }),
         });
 
-        if (!codResponse.ok) {
-          throw new Error("Booking failed");
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.message || 'Booking failed');
         }
 
-        setMessage("Booking confirmed. Payment pending (pay on arrival).");
+        navigate('/dashboard', { state: { bookingSuccess: true, message: 'Booking confirmed. Pay on arrival.' } });
         return;
       }
 
-      if (!RAZORPAY_KEY_ID) {
-        throw new Error("Razorpay key missing. Add REACT_APP_RAZORPAY_KEY_ID in .env");
+      if (!razorpayKeyId || !paymentReady) {
+        throw new Error('Online payment is not configured. Use Pay on Arrival or add Razorpay keys in backend/.env.');
       }
 
       const scriptLoaded = await loadRazorpayScript();
       if (!scriptLoaded) {
-        throw new Error("Payment SDK load nahi hua. Network check karo.");
+        throw new Error('Razorpay checkout could not load. Check your internet connection.');
       }
-
-      const amount = 1000 * Number(formData.travelers || 1);
 
       const orderResponse = await fetch(`${API_BASE}/api/bookings/create-order`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount }),
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          destination: formData.destination,
+          travelers: Number(formData.travelers),
+          paymentMethod: formData.paymentMethod,
+          notes: {
+            destination: formData.destination,
+            bikeType: formData.bikeType,
+          },
+        }),
       });
 
+      const orderData = await orderResponse.json();
       if (!orderResponse.ok) {
-        throw new Error("Payment order create nahi hua");
+        throw new Error(orderData.message || 'Payment order could not be created');
       }
 
-      const order = await orderResponse.json();
+      const bookingData = {
+        ...buildBookingPayload(),
+        razorpayOrderId: orderData.id,
+      };
 
       const options = {
-        key: RAZORPAY_KEY_ID,
-        amount: order.amount,
-        currency: order.currency,
-        name: "TravelGO",
-        description: `${formData.destination} ride booking`,
-        order_id: order.id,
+        key: orderData.keyId || razorpayKeyId,
+        amount: orderData.amount,
+        currency: orderData.currency,
+        name: 'TravelGO',
+        description: `${formData.destination} bike tour booking`,
+        order_id: orderData.id,
         prefill: {
           name: formData.fullName,
           email: formData.email,
-          contact: formData.phone,
+          contact: normalizePhone(formData.phone),
         },
-        theme: { color: "#f97316" },
+        notes: {
+          destination: formData.destination,
+          bikeType: formData.bikeType,
+        },
+        theme: { color: '#f97316' },
         handler: async (response) => {
           try {
             const verifyResponse = await fetch(`${API_BASE}/api/bookings/verify-payment`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
+              method: 'POST',
+              headers,
               body: JSON.stringify({
-                bookingData: payload,
+                bookingData,
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
                 razorpay_signature: response.razorpay_signature,
               }),
             });
 
+            const verifyData = await verifyResponse.json();
             if (!verifyResponse.ok) {
-              throw new Error("Payment verify nahi hua");
+              throw new Error(verifyData.message || 'Payment verification failed');
             }
 
-            setMessage(`Booking confirmed. Payment successful (${response.razorpay_payment_id}).`);
+            navigate('/dashboard', {
+              state: {
+                bookingSuccess: true,
+                message: 'Payment successful. Your trip is confirmed!',
+              },
+            });
           } catch (verifyError) {
-            setMessage(verifyError.message || "Payment verification error");
+            showMessage(verifyError.message || 'Payment verification failed', 'error');
           } finally {
             setLoading(false);
           }
@@ -157,31 +249,59 @@ const BookNowPage = () => {
         modal: {
           ondismiss: () => {
             setLoading(false);
-            setMessage("Payment cancelled.");
+            showMessage('Payment cancelled. Your booking was not created.', 'error');
           },
         },
       };
 
       const razorpay = new window.Razorpay(options);
+      razorpay.on('payment.failed', (response) => {
+        setLoading(false);
+        showMessage(
+          response.error?.description || response.error?.reason || 'Payment failed. Please try again.',
+          'error'
+        );
+      });
       razorpay.open();
     } catch (error) {
-      setMessage(error.message || "Booking submit error");
+      showMessage(error.message || 'Booking submission error', 'error');
       setLoading(false);
     }
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-black via-gray-900 to-orange-950 text-white py-12 px-4 page-enter">
-      <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-8 items-center section-enter">
-        
-        {/* Left Side Form */}
+      <Seo
+        title="Book Your Ride | TravelGO"
+        description="Book your next bike tour with TravelGO. Secure payments, tailored routes, and premium riding experiences across top Indian destinations."
+        keywords="book bike tour, travel booking, ride booking, adventure travel booking"
+      />
+      <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-8 items-start section-enter">
         <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-3xl shadow-2xl p-8 lift-hover">
-          <h1 className="text-4xl font-bold mb-2 text-orange-400">
-            Book Your Ride
-          </h1>
-          <p className="text-gray-300 mb-8">
-            Start your next adventure with us. Fill in your trip details and reserve your bike tour now.
+          <h1 className="text-4xl font-bold mb-2 text-orange-400">Book Your Ride</h1>
+          <p className="text-gray-300 mb-6">
+            Complete your trip details and pay securely through Razorpay or choose Pay on Arrival.
           </p>
+
+          <div className="mb-6 rounded-2xl border border-orange-500/30 bg-orange-500/10 p-4 space-y-3">
+            <div>
+              <p className="text-sm text-orange-200">Estimated trip cost</p>
+              <p className="text-2xl font-bold text-white mt-1">{formatCurrency(tripAmount)}</p>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <div className="rounded-xl bg-black/20 p-3 border border-white/10">
+                <p className="text-slate-400">Advance now</p>
+                <p className="text-lg font-bold text-emerald-300">{formatCurrency(advanceAmount)}</p>
+              </div>
+              <div className="rounded-xl bg-black/20 p-3 border border-white/10">
+                <p className="text-slate-400">Pay on trip</p>
+                <p className="text-lg font-bold text-orange-300">{formatCurrency(balanceAmount)}</p>
+              </div>
+            </div>
+            <p className="text-xs text-slate-400">
+              {formData.travelers} traveler(s) • {formData.destination} • Online booking secures your slot with ₹1 advance only
+            </p>
+          </div>
 
           <form className="space-y-5" onSubmit={handleSubmit}>
             <div>
@@ -217,7 +337,7 @@ const BookNowPage = () => {
                 name="phone"
                 value={formData.phone}
                 onChange={handleChange}
-                placeholder="Enter your phone number"
+                placeholder="10-digit mobile number"
                 required
                 className="w-full p-3 rounded-xl bg-white/10 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-orange-400"
               />
@@ -251,7 +371,6 @@ const BookNowPage = () => {
                   className="w-full p-3 rounded-xl bg-white/10 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-orange-400"
                 />
               </div>
-
               <div>
                 <label className="block mb-2 text-sm font-medium">End Date</label>
                 <input
@@ -280,7 +399,6 @@ const BookNowPage = () => {
                   <option className="text-black">KTM Adventure</option>
                 </select>
               </div>
-
               <div>
                 <label className="block mb-2 text-sm font-medium">Travelers</label>
                 <input
@@ -289,7 +407,6 @@ const BookNowPage = () => {
                   value={formData.travelers}
                   onChange={handleChange}
                   min="1"
-                  placeholder="No. of travelers"
                   required
                   className="w-full p-3 rounded-xl bg-white/10 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-orange-400"
                 />
@@ -299,143 +416,98 @@ const BookNowPage = () => {
             <div>
               <label className="block mb-2 text-sm font-medium">Special Request</label>
               <textarea
-                rows="4"
+                rows="3"
                 name="specialRequest"
                 value={formData.specialRequest}
                 onChange={handleChange}
-                placeholder="Write your special requirements..."
+                placeholder="Any special requirements..."
                 className="w-full p-3 rounded-xl bg-white/10 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-orange-400"
-              ></textarea>
+              />
             </div>
 
             <div className="rounded-xl border border-gray-700 p-4 bg-black/20">
               <p className="text-sm font-semibold mb-3 text-orange-300">Payment Method</p>
               <div className="grid sm:grid-cols-3 gap-3 text-sm">
-                <label className="flex items-center gap-2">
+                <label className="flex items-center gap-2 rounded-xl border border-white/10 px-3 py-2 cursor-pointer hover:bg-white/5">
                   <input
                     type="radio"
                     name="paymentMethod"
                     value="upi"
-                    checked={formData.paymentMethod === "upi"}
+                    checked={formData.paymentMethod === 'upi'}
                     onChange={handleChange}
                   />
-                  UPI
+                  UPI (Razorpay)
                 </label>
-                <label className="flex items-center gap-2">
+                <label className="flex items-center gap-2 rounded-xl border border-white/10 px-3 py-2 cursor-pointer hover:bg-white/5">
                   <input
                     type="radio"
                     name="paymentMethod"
                     value="card"
-                    checked={formData.paymentMethod === "card"}
+                    checked={formData.paymentMethod === 'card'}
                     onChange={handleChange}
                   />
-                  Card
+                  Card (Razorpay)
                 </label>
-                <label className="flex items-center gap-2">
+                <label className="flex items-center gap-2 rounded-xl border border-white/10 px-3 py-2 cursor-pointer hover:bg-white/5">
                   <input
                     type="radio"
                     name="paymentMethod"
                     value="cod"
-                    checked={formData.paymentMethod === "cod"}
+                    checked={formData.paymentMethod === 'cod'}
                     onChange={handleChange}
                   />
                   Pay on Arrival
                 </label>
               </div>
-
-              {formData.paymentMethod === "upi" && (
-                <div className="mt-4">
-                  <input
-                    type="text"
-                    name="upiId"
-                    value={formData.upiId}
-                    onChange={handleChange}
-                    placeholder="yourname@upi"
-                    className="w-full p-3 rounded-xl bg-white/10 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-orange-400"
-                  />
-                </div>
-              )}
-
-              {formData.paymentMethod === "card" && (
-                <div className="mt-4 grid gap-3">
-                  <input
-                    type="text"
-                    name="cardNumber"
-                    value={formData.cardNumber}
-                    onChange={handleChange}
-                    placeholder="Card Number"
-                    className="w-full p-3 rounded-xl bg-white/10 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-orange-400"
-                  />
-                  <input
-                    type="text"
-                    name="cardName"
-                    value={formData.cardName}
-                    onChange={handleChange}
-                    placeholder="Name on Card"
-                    className="w-full p-3 rounded-xl bg-white/10 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-orange-400"
-                  />
-                  <div className="grid grid-cols-2 gap-3">
-                    <input
-                      type="text"
-                      name="cardExpiry"
-                      value={formData.cardExpiry}
-                      onChange={handleChange}
-                      placeholder="MM/YY"
-                      className="w-full p-3 rounded-xl bg-white/10 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-orange-400"
-                    />
-                    <input
-                      type="password"
-                      name="cardCvv"
-                      value={formData.cardCvv}
-                      onChange={handleChange}
-                      placeholder="CVV"
-                      className="w-full p-3 rounded-xl bg-white/10 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-orange-400"
-                    />
-                  </div>
-                </div>
+              {formData.paymentMethod !== 'cod' && !paymentReady && (
+                <p className="mt-3 text-xs text-amber-300">
+                  Online payment keys are missing on the server. Add Razorpay keys in backend/.env or use Pay on Arrival.
+                </p>
               )}
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-orange-500 hover:bg-orange-600 transition duration-300 py-3 rounded-xl font-semibold text-lg shadow-lg"
+              className="w-full bg-orange-500 hover:bg-orange-600 transition duration-300 py-3 rounded-xl font-semibold text-lg shadow-lg disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {loading ? "Processing..." : "Confirm Booking & Pay"}
+              {loading
+                ? 'Processing...'
+                : formData.paymentMethod === 'cod'
+                  ? 'Confirm Booking (COD)'
+                  : `Pay ${formatCurrency(advanceAmount)} Advance & Book`}
             </button>
-            {message && <p className="text-sm text-orange-300 text-center">{message}</p>}
+
+            {message && (
+              <p
+                className={`text-sm text-center rounded-xl px-4 py-3 ${
+                  messageType === 'error'
+                    ? 'bg-red-500/15 text-red-200 border border-red-500/20'
+                    : 'bg-emerald-500/15 text-emerald-200 border border-emerald-500/20'
+                }`}
+              >
+                {message}
+              </p>
+            )}
           </form>
         </div>
 
-        {/* Right Side Content */}
-        <div className="relative lift-hover">
+        <div className="relative lift-hover sticky top-28">
           <div className="rounded-3xl overflow-hidden shadow-2xl border border-white/20">
             <img
-              src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee"
+              src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=80"
               alt="Bike Travel"
-              className="w-full h-[550px] object-cover"
+              className="w-full h-[420px] object-cover"
             />
           </div>
 
-          <div className="absolute bottom-6 left-6 right-6 bg-black/60 backdrop-blur-md p-6 rounded-2xl border border-white/20">
-            <h2 className="text-2xl font-bold text-orange-400 mb-3">
-              Adventure Awaits
-            </h2>
-            <p className="text-gray-200 mb-4">
-              Explore mountains, valleys, and unforgettable roads with our premium bike travel experiences.
-            </p>
-
-            <div className="grid grid-cols-2 gap-4 text-sm">
-              <div className="bg-white/10 p-4 rounded-xl">
-                <h3 className="font-semibold text-orange-300">Best Routes</h3>
-                <p className="text-gray-300">Curated road trips & scenic destinations</p>
-              </div>
-
-              <div className="bg-white/10 p-4 rounded-xl">
-                <h3 className="font-semibold text-orange-300">Safe Travel</h3>
-                <p className="text-gray-300">Well-maintained bikes & support team</p>
-              </div>
-            </div>
+          <div className="mt-6 rounded-2xl bg-black/60 backdrop-blur-md p-6 border border-white/20 space-y-4">
+            <h2 className="text-2xl font-bold text-orange-400">Secure Payment</h2>
+            <ul className="text-gray-300 text-sm space-y-2">
+              <li>• Only {formatCurrency(advanceAmount)} advance charged online via Razorpay</li>
+              <li>• Remaining amount payable before or during the trip</li>
+              <li>• Instant confirmation on your dashboard</li>
+            </ul>
           </div>
         </div>
       </div>

@@ -73,7 +73,7 @@ const Footer = () => {
 
       {/* Newsletter */}
       <div className="max-w-4xl mx-auto mt-12 px-6 text-center">
-        <h2 className="text-2xl font-semibold mb-3">Subscribe for Travel Updates ✈️</h2>
+        <h2 className="text-2xl font-semibold mb-3">Subscribe for Travel Updates </h2>
         <p className="text-gray-400 mb-4 text-sm">
           Get the latest travel deals, destinations and updates directly in your inbox.
         </p>

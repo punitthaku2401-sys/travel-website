@@ -1,8 +1,14 @@
 import React from "react";
+import Seo from "../components/Seo";
 
 const About = () => {
   return (
     <div className="bg-gray-950 text-white min-h-screen page-enter">
+      <Seo
+        title="About TravelGO | Bike Tours & Adventure Travel"
+        description="Learn about TravelGO's mission to deliver unforgettable bike tours, mountain rides, and adventure travel experiences across India."
+        keywords="about travelgo, bike travel company, adventure tour operator, travel adventure India"
+      />
       {/* Hero Section */}
       <section className="relative h-[70vh] flex items-center justify-center">
         <img

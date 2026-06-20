@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Seo from "../components/Seo";
 
 const API_BASE = process.env.REACT_APP_API_URL || "http://localhost:5000";
 
@@ -31,16 +32,6 @@ function Gallery() {
   };
 
   useEffect(() => {
-    const keywords =
-      "travel gallery, bike tour photos, adventure images, Leh Ladakh gallery, Spiti ride photos, travel website gallery";
-    let keywordsMeta = document.querySelector('meta[name="keywords"]');
-    if (!keywordsMeta) {
-      keywordsMeta = document.createElement("meta");
-      keywordsMeta.setAttribute("name", "keywords");
-      document.head.appendChild(keywordsMeta);
-    }
-    keywordsMeta.setAttribute("content", keywords);
-
     const bootstrapGallery = async () => {
       try {
         let data = await loadGallery();
@@ -98,6 +89,11 @@ function Gallery() {
 
   return (
     <div className="min-h-screen bg-gray-950 text-white py-20 sm:py-24 px-4 sm:px-6 page-enter">
+      <Seo
+        title="Travel Gallery | TravelGO Adventure Photos"
+        description="Browse TravelGO's live adventure gallery with bike tour photos and traveler experiences from Leh Ladakh, Spiti Valley, and mountain rides."
+        keywords="travel gallery, adventure travel photos, bike tour gallery, travel images India"
+      />
       <div className="max-w-7xl mx-auto section-enter">
         <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-center mb-4">Travel Gallery</h1>
         <p className="text-center text-gray-300 mb-10 sm:mb-12 text-sm sm:text-base">
