@@ -1,70 +1,145 @@
-# Getting Started with Create React App
+# TravelGO — Full Stack Travel & Bike Tour Booking Website
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+MERN stack travel website with user auth, Razorpay payments (₹1 advance), booking dashboard, and destination guides.
 
-## Available Scripts
+**Live repo:** [github.com/punitthaku2401-sys/travel-website](https://github.com/punitthaku2401-sys/travel-website)
 
-In the project directory, you can run:
+---
 
-### `npm start`
+## Tech Stack
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+| Layer | Technologies |
+|-------|-------------|
+| Frontend | React 19, React Router, Tailwind CSS, Razorpay Checkout |
+| Backend | Node.js, Express, MongoDB, Mongoose, JWT, Razorpay |
+| Payments | ₹1 advance via Razorpay (UPI/Card) + COD option |
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+---
 
-### `npm test`
+## Local Setup
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+### 1. Clone & install
 
-### `npm run build`
+```bash
+git clone https://github.com/punitthaku2401-sys/travel-website.git
+cd travel-website
+npm install
+cd backend && npm install && cd ..
+```
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+### 2. Environment variables
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+**Backend** — copy `backend/.env.example` to `backend/.env`:
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+```env
+MONGO_URI=your_mongodb_connection_string
+PORT=5000
+JWT_SECRET=your_jwt_secret
+RAZORPAY_KEY_ID=rzp_test_xxxx
+RAZORPAY_KEY_SECRET=your_razorpay_secret
+CLIENT_URL=http://localhost:3000
+```
 
-### `npm run eject`
+**Frontend** — copy `.env.example` to `.env` in project root:
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+```env
+REACT_APP_API_URL=http://localhost:5000
+```
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+### 3. Run locally
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+**Terminal 1 — Backend:**
+```bash
+cd backend
+npm run dev
+```
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+**Terminal 2 — Frontend:**
+```bash
+npm start
+```
 
-## Learn More
+Open [http://localhost:3000](http://localhost:3000)
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+---
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+## Live Deployment (Render — Free Tier)
 
-### Code Splitting
+This repo includes `render.yaml` for deploy of **backend + frontend**.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+### Step 1 — Push to GitHub
+```bash
+git push origin main
+```
 
-### Analyzing the Bundle Size
+### Step 2 — Deploy on Render
+1. Go to [render.com](https://render.com) → **New** → **Blueprint**
+2. Connect GitHub repo `travel-website`
+3. Render creates two services from `render.yaml`:
+   - **travelgo-backend** (Node API)
+   - **travelgo-frontend** (React static site)
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+### Step 3 — Set environment variables on Render
 
-### Making a Progressive Web App
+**Backend (`travelgo-backend`):**
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+| Variable | Value |
+|----------|-------|
+| `MONGO_URI` | MongoDB Atlas connection string |
+| `JWT_SECRET` | Any long random string |
+| `RAZORPAY_KEY_ID` | Razorpay test/live key |
+| `RAZORPAY_KEY_SECRET` | Razorpay secret |
+| `CLIENT_URL` | Frontend URL (e.g. `https://travelgo-frontend.onrender.com`) |
 
-### Advanced Configuration
+**Frontend (`travelgo-frontend`):**
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+| Variable | Value |
+|----------|-------|
+| `REACT_APP_API_URL` | Backend URL (e.g. `https://travelgo-backend.onrender.com`) |
 
-### Deployment
+> Redeploy frontend after setting `REACT_APP_API_URL` so the build picks it up.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+---
 
-### `npm run build` fails to minify
+## Project Structure
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+```
+travel-website/
+├── src/                 # React frontend
+├── backend/             # Express API
+├── public/              # Static assets
+├── render.yaml          # Live deployment config
+├── PROJECT_REPORT.md    # Full project documentation
+└── package.json
+```
+
+---
+
+## API Routes
+
+| Route | Description |
+|-------|-------------|
+| `POST /api/auth/signup` | Register user |
+| `POST /api/auth/login` | Login (JWT) |
+| `GET /api/bookings` | User bookings (auth) |
+| `POST /api/bookings/create-order` | Razorpay order (₹1 advance) |
+| `POST /api/bookings/verify-payment` | Verify & save booking |
+| `GET /api/destinations` | List destinations |
+| `GET /api/health` | Server health check |
+
+---
+
+## Scripts
+
+| Command | Location | Description |
+|---------|----------|-------------|
+| `npm start` | root | Start React dev server |
+| `npm run build` | root | Production build |
+| `npm run dev` | backend | Start API with nodemon |
+| `npm start` | backend | Start API (production) |
+
+---
+
+## Author
+
+**Punit Thakur** — TravelGO Project
